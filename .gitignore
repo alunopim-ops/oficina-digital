@@ -1,0 +1,30 @@
+# Segredos
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+appsettings.*.local.json
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Editores / SO
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Docker / dados locais
+*.log
+pgdata/

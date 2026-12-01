@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR" data-contraste="normal" data-fonte="1">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Oficina Digital — gestão de ordens de serviço, estoque e faturamento da Torque Certo Auto Center">
+  <title>Oficina Digital</title>
+  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="pular-menu" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="marca">
+      <span class="marca-nome">Oficina Digital</span>
+      <span class="marca-empresa">Torque Certo Auto Center</span>
+    </div>
+
+    <div class="preferencias" role="group" aria-label="Preferências de acessibilidade">
+      <button type="button" id="btn-contraste" class="botao-pref" aria-pressed="false">Alto contraste</button>
+      <button type="button" id="btn-fonte-menor" class="botao-pref" aria-label="Diminuir fonte">A−</button>
+      <button type="button" id="btn-fonte-padrao" class="botao-pref" aria-label="Fonte padrão">A</button>
+      <button type="button" id="btn-fonte-maior" class="botao-pref" aria-label="Aumentar fonte">A+</button>
+    </div>
+
+    <div class="sessao" id="sessao" hidden>
+      <span id="sessao-usuario"></span>
+      <button type="button" id="btn-sair" class="botao secundario">Sair</button>
+    </div>
+  </header>
+
+  <nav class="menu" id="menu" aria-label="Menu principal" hidden>
+    <ul>
+      <li><a href="#/painel" data-rota="painel">Painel</a></li>
+      <li data-perfis="admin,atendente"><a href="#/clientes" data-rota="clientes">Clientes</a></li>
+      <li data-perfis="admin,atendente"><a href="#/veiculos" data-rota="veiculos">Veículos</a></li>
+      <li><a href="#/os" data-rota="os">Ordens de serviço</a></li>
+      <li data-perfis="admin,atendente"><a href="#/pecas" data-rota="pecas">Peças</a></li>
+      <li data-perfis="admin,atendente"><a href="#/pagamentos" data-rota="pagamentos">Pagamentos</a></li>
+      <li data-perfis="admin,atendente"><a href="#/faturamento" data-rota="faturamento">Faturamento</a></li>
+      <li><a href="#/ponto" data-rota="ponto">Meu ponto</a></li>
+      <li data-perfis="admin"><a href="#/controle-ponto" data-rota="controle-ponto">Controle de ponto</a></li>
+      <li data-perfis="admin"><a href="#/funcionarios" data-rota="funcionarios">Equipe</a></li>
+    </ul>
+  </nav>
+
+  <main id="conteudo" tabindex="-1">
+    <section id="tela-login" aria-labelledby="titulo-login" class="cartao login">
+      <h1 id="titulo-login">Entrar</h1>
+      <form id="form-login" novalidate>
+        <div class="campo">
+          <label for="login-email">E-mail</label>
+          <input id="login-email" name="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="campo">
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" name="senha" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="botao">Entrar</button>
+        <p id="login-erro" class="mensagem-erro" role="alert"></p>
+      </form>
+    </section>
+    <div id="tela" hidden></div>
+  </main>
+
+  <!-- Regiões anunciadas por leitores de tela -->
+  <div id="anuncio" class="somente-leitor" aria-live="polite" aria-atomic="true"></div>
+  <div id="alerta" class="somente-leitor" role="alert" aria-live="assertive" aria-atomic="true"></div>
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

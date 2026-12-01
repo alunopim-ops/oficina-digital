@@ -1,0 +1,16 @@
+<Project>
+  <!-- Configuração comum a todos os projetos do backend. -->
+  <PropertyGroup>
+    <!-- .NET 10 (LTS, suporte até 11/2028). Migrado do .NET 8, cujo suporte terminou em 10/11/2026. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>14</LangVersion>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <!-- Avisos de pacotes com vulnerabilidade conhecida quebram o build. -->
+    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904;CS8600;CS8602;CS8603;CS8604</WarningsAsErrors>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+  </PropertyGroup>
+</Project>

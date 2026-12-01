@@ -1,0 +1,13 @@
+# Prometheus — coleta as métricas da API pela rede interna do compose.
+# O /metrics não é publicado pelo nginx; só quem está na rede "interna" alcança.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: oficina-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8080"]
+        labels:
+          sistema: oficina-digital

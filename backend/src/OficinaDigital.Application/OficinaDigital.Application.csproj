@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Aplicação: contratos, validação e portas (interfaces). Sem acesso a banco. -->
+  <ItemGroup>
+    <ProjectReference Include="..\OficinaDigital.Domain\OficinaDigital.Domain.csproj" />
+  </ItemGroup>
+</Project>

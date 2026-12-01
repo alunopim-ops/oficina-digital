@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Infraestrutura: acesso ao PostgreSQL via Npgsql (SQL parametrizado, sem ORM) e criptografia. -->
+  <ItemGroup>
+    <ProjectReference Include="..\OficinaDigital.Application\OficinaDigital.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.15" />
+  </ItemGroup>
+</Project>
