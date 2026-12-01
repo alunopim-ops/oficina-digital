@@ -1,0 +1,157 @@
+# ==========================================================================
+# Oficina Digital — integração e entrega contínuas
+#   banco   → testes psql contra PostgreSQL 16 real (service container)
+#   api     → build e testes xUnit (.NET 10)
+#   front   → testes jsdom do painel (web) e do app do mecânico (mobile)
+#   imagem  → build da imagem Docker da API (push no GHCR só na main)
+#   deploy  → produção, com aprovação manual (environment "producao")
+# =============================================================================
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  banco:
+    name: Banco (PostgreSQL 16)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cliente psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Testes do banco (procedures, triggers, restrições, privilégios, EXPLAIN ANALYZE)
+        run: bash db/tests/executar_testes.sh
+
+  api:
+    name: API (.NET 10)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet restore OficinaDigital.sln
+      - run: dotnet build OficinaDigital.sln -c Release --no-restore
+      - run: dotnet test OficinaDigital.sln -c Release --no-build --logger "trx;LogFileName=resultados.trx"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultados-xunit
+          path: backend/**/TestResults/*.trx
+
+  front:
+    name: Front (${{ matrix.pasta }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        pasta: [web, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.pasta }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ matrix.pasta }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  imagem:
+    name: Imagem Docker da API
+    needs: [banco, api, front]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      imagem: ${{ steps.nome.outputs.imagem }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nome da imagem (GHCR exige minúsculas)
+        id: nome
+        run: echo "imagem=ghcr.io/${GITHUB_REPOSITORY,,}/api" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ steps.nome.outputs.imagem }}:${{ github.sha }}
+            ${{ steps.nome.outputs.imagem }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy em produção
+    needs: [imagem]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # A aprovação manual vem das regras do environment "producao"
+    # (Settings → Environments → producao → Required reviewers).
+    environment:
+      name: producao
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    steps:
+      - name: Chave SSH e host conhecido
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Atualizar o servidor
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/opt/oficina-digital' }}
+          IMAGEM: ${{ needs.imagem.outputs.imagem }}:${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "set -e; cd '$DEPLOY_DIR' && git fetch --quiet origin main && git checkout --quiet '${GITHUB_SHA}' \
+             && IMAGEM_API='$IMAGEM' docker compose -f deploy/docker-compose.yml --env-file .env pull api \
+             && IMAGEM_API='$IMAGEM' docker compose -f deploy/docker-compose.yml --env-file .env up -d --no-build \
+             && sleep 5 && curl -fsS http://localhost:\${PORTA_HTTP:-8080}/health/ready"
