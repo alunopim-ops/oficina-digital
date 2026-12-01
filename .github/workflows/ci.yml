@@ -123,7 +123,9 @@ jobs:
   deploy:
     name: Deploy em produção
     needs: [imagem]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Só roda quando houver servidor configurado: criar a variável DEPLOY_ATIVO=true
+    # em Settings → Secrets and variables → Actions → Variables.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ATIVO == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # A aprovação manual vem das regras do environment "producao"
